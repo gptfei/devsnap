@@ -49,6 +49,19 @@ Example diff output:
 on environment drift. Run `devsnap snap` without `-o` to print a readable
 report instead of JSON.
 
+### Gate CI on drift
+
+`devsnap diff` exits 1 when the snapshots differ and 0 when they match,
+so a workflow can fail the build on environment drift instead of letting
+it become a mystery:
+
+```yaml
+- run: devsnap snap -o snapshot.json
+- run: devsnap diff golden.json snapshot.json
+```
+
+Keep `golden.json` in the repo; CI diffs every run against it.
+
 As a library:
 
 ```python
@@ -64,6 +77,32 @@ print(mine.to_json())
 two environments is invisible. Existing answers are heavy (full system
 inventory tools) or manual (copying `pip freeze` output around). devsnap
 is the small middle ground: one command, one file, one diff.
+
+### A typical story: the new laptop
+
+You get a new laptop. The project README says "just clone and run the
+tests" — and three tests fail in ways nobody can explain. Instead of an
+afternoon of guessing, you run `devsnap snap` on the old machine and on
+the new one, then diff: Python 3.11.4 → 3.12.3, git 2.40.1 → 2.43.0,
+docker present on one machine and missing on the other. Ten minutes,
+three fixes, green tests. The snapshots are plain JSON, so the old one
+can live in the repo as the golden reference — and CI diffs against it
+on every run (see "Gate CI on drift" above).
+
+### Why not pip freeze — or envdiff?
+
+- **`pip freeze`** answers one question: which Python packages are
+  installed. It says nothing about the OS, the Python version itself,
+  git/node/docker versions, or environment variables — and it has no
+  diff. Use it when packages are all you care about.
+- **[envdiff](https://github.com/GBerghoff/envdiff)** is the closest
+  alternative: a Go binary with categorized diffs, YAML declarative
+  checks, JSON/CLI/Markdown output, and prebuilt releases. If you want
+  declarative requirement checks or a compiled binary, use envdiff.
+- **devsnap** is the lightest Python-native option: zero dependencies,
+  one JSON snapshot file, usable as a library (`collect_snapshot`,
+  `diff_snapshots`) as well as a CLI, and the `diff` exit code makes
+  it a CI gate with no extra setup.
 
 ## Contributing
 
